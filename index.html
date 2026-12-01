@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7a1f4b">
+<title>Asistencia del congreso</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, fast check-in desk; staff glance at it between people in a queue.
+   IDEA: the conference badge and its ticket stub; every scan tears a stub.
+   PICTURE: the live camera with its frame, and under it a big stub that turns green, amber or red with the name.
+   COLOUR and TYPE: guinda band, white ground, teal entrada, orange salida; Archivo 800 + Inter.
+   LAYOUT: band with event name, sync state and tabs; scan view in two columns on desktop, stacked on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141016);--ink:light-dark(#1d1520,#f2ecf0);--mut:light-dark(#6b5f68,#b4a8b0);
+--line:light-dark(#e6dfe3,#30282f);--card:light-dark(#f6f2f4,#1e1820);--g:#7a1f4b;
+--en:light-dark(#0b6e7d,#4cc3d4);--sa:light-dark(#c25e00,#f0a050);
+--ok:light-dark(#1d7a3e,#5fd08a);--okb:light-dark(#e6f5eb,#13301f);--wa:light-dark(#8a5d00,#f2c14e);--wab:light-dark(#fff4d6,#352a0d);
+--bad:light-dark(#b3261e,#ff8a80);--badb:light-dark(#fde8e6,#3a1614)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.scroll{overflow-x:auto}
+.top{background:var(--g);color:#fff;padding:20px max(4vw,16px) 0}
+.top h1{font-size:clamp(24px,4.4vw,40px);font-weight:800}
+.top .sub{opacity:.88;margin:6px 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.sync{display:inline-flex;align-items:center;gap:6px;background:rgb(255 255 255/.14);padding:3px 10px;border-radius:99px;font-size:13px;white-space:nowrap}
+.sync i{width:9px;height:9px;border-radius:50%;background:#7ee2a0}.sync.off i{background:#ffb4a8}.sync.wait i{background:#ffd27a}
+.tabs{display:flex;gap:4px}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8}
+.tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,34px) max(4vw,16px) 60px}
+[hidden]{display:none!important}
+.banner{margin:14px max(4vw,16px) 0;padding:12px 16px;border-radius:10px;background:var(--wab);color:var(--ink);border:1px solid var(--wa)}
+.lbl{font-size:13px;color:var(--mut);font-weight:600;margin:0 0 6px}
+.seg{display:grid;gap:8px}
+.talks{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.mode{grid-template-columns:1fr 1fr}
+.seg button{font:inherit;text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 13px;min-height:52px;cursor:pointer}
+.seg button b{display:block;font-family:Archivo;font-size:15px}
+.seg button small{color:var(--mut);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talks button.on{border-color:var(--g);background:var(--g);color:#fff}.talks button.on small{color:#fff;opacity:.85}
+.mode button{text-align:center;font-family:Archivo;font-weight:800;font-size:18px}
+.mode button[data-m=e].on{background:var(--en);border-color:var(--en);color:#fff}
+.mode button[data-m=s].on{background:var(--sa);border-color:var(--sa);color:#fff}
+.scan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.ctrl{display:grid;gap:14px;margin-bottom:16px}
+.cam{position:relative;aspect-ratio:4/3;background:#0c0a0d;border-radius:16px;overflow:hidden;display:grid;place-items:center}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;inset:16% 22%;border:3px solid rgb(255 255 255/.85);border-radius:16px;box-shadow:0 0 0 999px rgb(0 0 0/.28);transition:border-color .2s}
+.cam.ok .frame{border-color:#5fd08a}.cam.wa .frame{border-color:#f2c14e}.cam.bad .frame{border-color:#ff8a80}
+.cam .camBtn{position:relative;z-index:1}
+.cam .stop{position:absolute;right:10px;bottom:10px;z-index:2;min-height:40px;padding:6px 12px;background:rgb(0 0 0/.55);color:#fff;border-color:transparent}
+input,select{font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,.btn:focus-within{outline:3px solid var(--en);outline-offset:1px}
+#scanIn{font-family:Archivo;font-size:21px;letter-spacing:.04em;min-height:56px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1 1 200px;width:auto}
+.btn{font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--g);border-color:var(--g);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-top:10px}
+.check input{width:20px;height:20px;min-height:0}
+.matches{display:grid;gap:6px;margin-top:10px}
+.matches button{font:inherit;text-align:left;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:46px}
+.matches button small{color:var(--mut);margin-left:6px}
+.stub{position:relative;margin:0 0 16px;border-radius:16px;padding:22px 24px;background:var(--card);border:2px dashed var(--line);min-height:150px}
+.stub::before,.stub::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--bg)}
+.stub::before{left:-12px}.stub::after{right:-12px}
+.stub .k{font-weight:600;font-size:15px}
+.stub .n{font-family:Archivo;font-weight:800;font-size:clamp(26px,4.4vw,40px);line-height:1.08;margin:6px 0;overflow-wrap:anywhere}
+.stub .d{color:var(--mut);font-size:15px}
+.stub.ok{background:var(--okb);border:2px solid var(--ok)}.stub.ok .k{color:var(--ok)}
+.stub.wa{background:var(--wab);border:2px solid var(--wa)}.stub.wa .k{color:var(--wa)}
+.stub.bad{background:var(--badb);border:2px solid var(--bad)}.stub.bad .k{color:var(--bad)}
+@media(prefers-reduced-motion:no-preference){.stub.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.97)}to{transform:none}}}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tally div{background:var(--card);border-radius:12px;padding:12px 14px}
+.tally b{display:block;font-family:Archivo;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.tally span{font-size:13px;color:var(--mut)}
+h3{font-size:17px;margin:24px 0 10px}
+.recent{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.recent li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.recent time{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.tag.e{background:var(--en);color:#fff}.tag.s{background:var(--sa);color:#fff}
+.recent .st{margin-left:auto;font-size:13px;white-space:nowrap}
+.note{margin-top:12px;font-size:14px;color:var(--mut)}
+.note.warn{color:var(--wa)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 22px}
+.kpis div{border-top:4px solid var(--g);padding:10px 0}
+.kpis b{display:block;font-family:Archivo;font-size:clamp(30px,5vw,46px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpis span{color:var(--mut);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px 36px;margin-bottom:24px}
+.bars{display:grid;gap:10px}
+.bar .t{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.bar .t span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
+.bar .tr{height:12px;border-radius:6px;background:var(--card);overflow:hidden;margin-top:4px}
+.bar .tr i{display:block;height:100%;background:var(--en);border-radius:6px}
+.bar.hit .tr i{background:var(--ok)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.filters input{flex:1 1 200px;width:auto}.filters select{width:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+td.c,th.c{text-align:center}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cell{font:inherit;border:0;background:none;color:inherit;min-width:36px;min-height:36px;border-radius:8px;font-weight:700;cursor:pointer}
+.cell:hover{background:var(--card)}
+.cell.y{color:var(--ok)}.cell.h{color:var(--wa)}.cell.n{color:var(--mut);font-weight:400}
+.yes{color:var(--ok);font-weight:600;white-space:nowrap}.no{color:var(--mut);white-space:nowrap}
+.code{font-family:Archivo;font-weight:600;letter-spacing:.05em;white-space:nowrap}
+.legend{font-size:13px;color:var(--mut);margin-top:8px}
+.card{background:var(--card);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:21px;margin-bottom:6px}
+.card p{margin:4px 0 10px;color:var(--mut);font-size:15px;max-width:72ch}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.form label{font-size:13px;font-weight:600;color:var(--mut);display:grid;gap:4px}
+.map{display:grid;gap:12px;margin-top:12px}
+.cols{display:flex;flex-wrap:wrap;gap:6px 14px}.cols label{display:flex;gap:6px;align-items:center;font-size:15px}.cols input{width:18px;height:18px;min-height:0}
+.prow{display:grid;grid-template-columns:44px minmax(0,2fr) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px}
+.prow b{font-family:Archivo}
+.x{font:inherit;border:1.5px solid var(--line);background:var(--bg);color:var(--mut);border-radius:10px;min-height:46px;cursor:pointer}
+.prog{font-size:14px;color:var(--mut);margin-top:8px}
+.link{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.link canvas{width:170px;height:170px;border-radius:10px;background:#fff;padding:6px}
+.link code{display:block;font-size:13px;overflow-wrap:anywhere;color:var(--mut);margin-bottom:8px}
+.connect{max-width:560px;margin:0 auto}
+.connect h2{font-size:clamp(26px,4vw,34px);margin-bottom:10px}
+.connect form{display:grid;gap:12px;margin-top:16px}
+.connect label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.ovl{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:440px;width:100%;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.dlg h2{font-size:22px;margin-bottom:8px}.dlg p{margin:6px 0 12px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;z-index:10;max-width:90vw}
+@media(max-width:860px){.scan{grid-template-columns:minmax(0,1fr);gap:14px}}
+@media(max-width:600px){.tabs a{padding:10px 12px;font-size:15px}.stub{padding:18px}.tally b{font-size:24px}.prow{grid-template-columns:32px minmax(0,1fr) 46px}.prow .pd{grid-column:2}table{font-size:14px}.link{grid-template-columns:1fr}.cam .frame{inset:14% 14%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="evName">Asistencia del congreso</h1>
+  <div class="sub"><span id="evSub">Pase de lista con QR</span><span class="sync wait" id="sync"><i></i><span>Sin conectar</span></span></div>
+  <nav class="tabs scroll" aria-label="Secciones">
+    <a href="#escanear" class="con">Escanear</a>
+    <a href="#resultados" class="adm" hidden>Resultados</a>
+    <a href="#inscritos" class="adm" hidden>Inscritos y QR</a>
+    <a href="#ajustes" class="con">Ajustes</a>
+  </nav>
+</header>
+<div id="banner" class="banner" role="status" hidden></div>
+<main>
+
+<section id="v-conectar" class="view connect" hidden>
+  <h2>Conectar este dispositivo</h2>
+  <p>Pega la URL del servicio de Google (termina en <b>/exec</b>) y escribe el PIN que te dieron. Si abriste un enlace de conexión, la URL ya está puesta.</p>
+  <form id="conForm" autocomplete="off">
+    <label>URL del servicio<input id="cUrl" required placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"></label>
+    <label>PIN<input id="cPin" required type="password" autocomplete="current-password"></label>
+    <label>Nombre de este dispositivo<input id="cDisp" required placeholder="Ej. Puerta norte, Laptop de Ana"></label>
+    <button class="btn primary">Conectar</button>
+    <div class="prog" id="conMsg"></div>
+  </form>
+</section>
+
+<section id="v-escanear" class="view" hidden>
+  <div class="scan">
+    <div>
+      <div class="ctrl">
+        <div><div class="lbl">Ponencia</div><div id="talks" class="seg talks"></div></div>
+        <div><div class="lbl">Momento</div><div class="seg mode" id="mode"><button type="button" data-m="e">Entrada</button><button type="button" data-m="s">Salida</button></div></div>
+      </div>
+      <div class="cam" id="cam">
+        <video id="video" playsinline muted hidden></video><div class="frame" hidden></div>
+        <button class="btn primary camBtn" id="camOn" type="button">Activar cámara</button>
+        <button class="btn stop" id="camOff" type="button" hidden>Detener cámara</button>
+      </div>
+    </div>
+    <div>
+      <div id="stub" class="stub" aria-live="polite"><div class="k">Cargando datos…</div><div class="n">&nbsp;</div><div class="d">Espera un momento.</div></div>
+      <form id="scanForm" autocomplete="off">
+        <label class="lbl" for="scanIn">Lector QR, código o apellido</label>
+        <div class="row"><input id="scanIn" spellcheck="false" autocapitalize="characters" enterkeyhint="go" placeholder="Código o apellido"><button class="btn primary">Registrar</button></div>
+        <label class="check"><input type="checkbox" id="keepFocus"> Mantener el cursor aquí (para lector USB o Bluetooth)</label>
+        <div id="matches" class="matches"></div>
+      </form>
+      <h3>En esta ponencia</h3>
+      <div class="tally" id="tally"></div>
+      <div id="pending" class="note warn" hidden></div>
+      <h3>Últimos registros en este dispositivo</h3>
+      <ol id="recent" class="recent"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="v-resultados" class="view" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div><h3 style="margin-top:0">Ponencias acreditadas por persona</h3><div class="bars" id="dist"></div></div>
+    <div><h3 style="margin-top:0">Asistencia válida por ponencia</h3><div class="bars" id="perTalk"></div></div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="xCumplen" type="button">Descargar quienes cumplen (Excel)</button>
+    <button class="btn" id="xTodos" type="button">Descargar todos (Excel)</button>
+  </div>
+  <div class="filters">
+    <input id="rq" placeholder="Buscar por nombre, correo o código" aria-label="Buscar">
+    <select id="rf" aria-label="Filtro"><option value="all">Todos</option><option value="ok">Cumplen</option><option value="no">No cumplen</option></select>
+  </div>
+  <div class="scroll"><table id="rtable"></table></div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<section id="v-inscritos" class="view" hidden>
+  <div class="card">
+    <h2>Importar la lista desde Excel</h2>
+    <p>Sube el archivo de inscritos (.xlsx, .xls o .csv) y elige qué columnas forman el nombre. El servicio asigna a cada persona un código único de 6 caracteres. Si vuelves a importar, se omiten quienes ya están (por correo o, si no hay correo, por nombre).</p>
+    <label class="btn primary"><input type="file" id="xlsIn" accept=".xlsx,.xls,.csv" hidden>Elegir archivo de Excel</label>
+    <div id="mapBox"></div>
+  </div>
+  <div class="card">
+    <h2>Agregar una persona</h2>
+    <form id="addForm" class="form">
+      <label>Nombre completo<input id="aN" required></label>
+      <label>Correo<input id="aC" type="email"></label>
+      <label>Dato extra (opcional)<input id="aX" placeholder="Matrícula, institución…"></label>
+      <div style="align-self:end"><button class="btn primary" style="width:100%">Agregar</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Códigos QR para los asistentes</h2>
+    <p>Gafetes en PDF para imprimir y recortar (8 por hoja carta), o una imagen PNG por persona para enviar por correo. La lista en Excel incluye el código y el nombre del PNG de cada quien, útil para combinar correspondencia.</p>
+    <div class="actions">
+      <button class="btn primary" id="dPdf" type="button">Gafetes (PDF)</button>
+      <button class="btn" id="dZip" type="button">QR individuales (ZIP de PNG)</button>
+      <button class="btn" id="dCodes" type="button">Lista con códigos (Excel)</button>
+    </div>
+    <div class="prog" id="qrProg"></div>
+  </div>
+  <h3>Inscritos</h3>
+  <div class="filters"><input id="iq" placeholder="Buscar inscrito" aria-label="Buscar inscrito"></div>
+  <div class="scroll"><table id="itable"></table></div>
+  <div class="legend" id="icount"></div>
+</section>
+
+<section id="v-ajustes" class="view" hidden>
+  <div class="card">
+    <h2>Este dispositivo</h2>
+    <p id="devInfo"></p>
+    <div class="actions"><button class="btn" id="reSync" type="button">Sincronizar ahora</button><button class="btn danger" id="discon" type="button">Desconectar</button></div>
+  </div>
+  <div id="adminCfg">
+    <div class="card" id="staffLink">
+      <h2>Conectar los dispositivos del staff</h2>
+      <p>Que el staff escanee este QR con la cámara de su celular (o abra el enlace). Solo tendrá que escribir el <b>PIN de staff</b>, que debes darle por separado; el enlace no lo incluye.</p>
+      <div class="link"><canvas id="linkQr" width="340" height="340"></canvas><div><code id="linkTxt"></code><button class="btn" id="linkCopy" type="button">Copiar enlace</button></div></div>
+    </div>
+    <form id="cfgForm">
+      <div class="card">
+        <h2>Evento</h2>
+        <div class="form">
+          <label>Nombre del evento<input id="cN"></label>
+          <label>Ponencias necesarias para la constancia<select id="cMin"></select></label>
+          <label>Una ponencia cuenta si tiene<select id="cReq"><option value="ambas">Entrada y salida</option><option value="salida">Solo salida</option><option value="cualquiera">Entrada o salida</option></select></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Ponencias</h2>
+        <p>Título y día u horario. El código interno (P1, P2…) no cambia al editar el título.</p>
+        <div id="pList"></div>
+        <div class="actions"><button type="button" class="btn" id="pAdd">Agregar ponencia</button><button class="btn primary">Guardar ajustes</button></div>
+      </div>
+    </form>
+    <div class="card">
+      <h2>Limpiar datos</h2>
+      <p>Útil después de un ensayo. No se puede deshacer, aunque la Hoja de Google guarda su propio historial de versiones.</p>
+      <div class="actions"><button type="button" class="btn danger" id="wipeRegs">Borrar todos los registros de asistencia</button><button type="button" class="btn danger" id="wipeAll">Borrar inscritos y registros</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hm=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})};
+const dhm=iso=>{if(!iso)return '—';const d=new Date(iso);return isNaN(d)?'—':d.toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const slug=s=>fold(s).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'congreso';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LIB={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',qr:'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+  jsqr:'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',pdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',zip:'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'};
+const libs={};
+function need(k){return libs[k]||(libs[k]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=LIB[k];s.onload=res;s.onerror=()=>{delete libs[k];rej(new Error('No se pudo cargar una librería; revisa la conexión.'))};document.head.appendChild(s)}))}
+const DEF={nombre:'Congreso',minimo:3,req:'ambas',ponencias:[{id:'p1',t:'Ponencia magistral 1',d:'Día 1'},{id:'p2',t:'Ponencia magistral 2',d:'Día 1'},{id:'p3',t:'Ponencia magistral 3',d:'Día 2'},{id:'p4',t:'Ponencia magistral 4',d:'Día 2'}]};
+function normCfg(c){c=c&&typeof c==='object'?c:{};let P=Array.isArray(c.ponencias)?c.ponencias.filter(p=>p&&/^p\d+$/.test(p.id)).map(p=>({id:p.id,t:String(p.t||''),d:String(p.d||'')})):[];
+  if(!P.length)P=DEF.ponencias.map(p=>({...p}));const min=Math.max(1,Math.min(P.length,parseInt(c.minimo)||DEF.minimo));
+  return {nombre:String(c.nombre||DEF.nombre),minimo:min,req:['ambas','salida','cualquiera'].includes(c.req)?c.req:'ambas',ponencias:P}}
+
+/* ---------- state ---------- */
+let CONN=ls.get('conn',null);
+const C0=ls.get('cache',null)||{};
+const S={cfg:normCfg(C0.cfg),asis:new Map((C0.ins||[]).map(r=>[r[0],{cod:r[0],n:r[1],c:r[2],x:r[3]}])),ins:C0.ins||[],log:C0.log||[],insVer:C0.insVer||0,regEpoch:C0.regEpoch||0,desde:C0.desde||0,
+  rol:C0.rol||null,regs:new Map(),online:null,lastSync:0,pinDeEjemplo:false,loaded:!!C0.cfg};
+let Q=ls.get('queue',[]),sent=[];
+const cur={p:ls.get('cur.p','p1'),m:ls.get('cur.m','e')};
+const recent=ls.get('recent',[]);
+const isAdmin=()=>S.rol==='admin';
+const pName=pid=>{const i=S.cfg.ponencias.findIndex(p=>p.id===pid);return i<0?pid:'P'+(i+1)};
+const pTitle=pid=>(S.cfg.ponencias.find(p=>p.id===pid)||{}).t||pid;
+function persist(){ls.set('cache',{cfg:S.cfg,ins:S.ins,log:S.log,insVer:S.insVer,regEpoch:S.regEpoch,desde:S.desde,rol:S.rol})}
+
+function banner(t){const b=$('#banner');b.textContent=t||'';b.hidden=!t}
+let toastT;function toast(t){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3500)}
+function ask(title,text,ok,word){return new Promise(res=>{const o=document.createElement('div');o.className='ovl';
+  o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><h2></h2><p></p>${word?`<label class="lbl" for="askW">Escribe ${esc(word)} para confirmar</label><input id="askW" autocomplete="off">`:''}<div class="actions"><button class="btn danger" data-a="1"></button><button class="btn" data-a="0">Cancelar</button></div></div>`;
+  o.querySelector('h2').textContent=title;o.querySelector('p').textContent=text;o.querySelector('[data-a="1"]').textContent=ok;document.body.appendChild(o);
+  const w=o.querySelector('#askW');(w||o.querySelector('[data-a="0"]')).focus();
+  o.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a&&e.target!==o)return;const yes=a&&a.dataset.a==='1';if(yes&&w&&w.value.trim().toUpperCase()!==word)return w.focus();o.remove();res(!!yes)});
+  o.addEventListener('keydown',e=>{if(e.key==='Escape'){o.remove();res(false)}})})}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+
+/* ---------- server ---------- */
+async function api(action,data={},ms=25000,conn=CONN){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(conn.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action,pin:conn.pin}),signal:ctl.signal,redirect:'follow'});
+    let j;try{j=await r.json()}catch(e){throw Object.assign(new Error('El servicio no respondió como se esperaba. Revisa la URL y que la implementación sea para "Cualquier persona".'),{srv:true})}
+    if(!j.ok)throw Object.assign(new Error(j.error||'Error del servicio.'),{srv:true});return j}
+  finally{clearTimeout(t)}}
+let busyR=false;
+async function refresh(){if(!CONN||busyR)return;busyR=true;
+  try{const j=await api('estado',{insVer:S.insVer,regEpoch:S.regEpoch,desde:S.desde});
+    S.rol=j.rol;S.cfg=normCfg(j.cfg);S.pinDeEjemplo=!!j.pinDeEjemplo;
+    if(j.ins){S.insVer=j.insVer;S.ins=j.ins;S.asis=new Map(j.ins.map(r=>[r[0],{cod:r[0],n:r[1],c:r[2],x:r[3]}]))}
+    if(j.desde===0)S.log=[];S.regEpoch=j.regEpoch;S.log.push(...j.regs);S.desde=j.desde+j.regs.length;
+    S.online=true;S.lastSync=Date.now();S.loaded=true;persist();derive();
+    if(S.pinDeEjemplo)banner('Aún usas los PIN de ejemplo. Cámbialos en el Apps Script antes del evento.');else if($('#banner').dataset.k!=='perm')banner('');
+    render()}
+  catch(e){if(e.srv){banner(e.message);if(/PIN incorrecto/.test(e.message))S.online=false}else S.online=false;render()}
+  finally{busyR=false}}
+let busyQ=false;
+async function flushQ(){if(!CONN||busyQ||!Q.length)return;busyQ=true;const batch=Q.slice(0,60);
+  try{await api('registrar',{items:batch});const ids=new Set(batch.map(i=>i.id));Q=Q.filter(i=>!ids.has(i.id));ls.set('queue',Q);
+    const now=Date.now();sent.push(...batch.map(i=>({...i,at:now})));S.online=true;busyQ=false;await refresh();if(Q.length)flushQ()}
+  catch(e){S.online=!e.srv?false:S.online;if(e.srv)banner('No se pudieron enviar registros: '+e.message)}
+  finally{busyQ=false;rSync();showPending()}}
+setInterval(flushQ,4000);
+setInterval(()=>{if(document.visibilityState==='visible')refresh()},15000);
+addEventListener('online',()=>{flushQ();refresh()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+
+/* ---------- attendance logic ---------- */
+function derive(){const R=new Map(),seen=new Set();
+  const apply=(ts,cod,p,m,id)=>{if(id){if(seen.has(id))return;seen.add(id)}let r=R.get(cod);if(!r){r={p:{}};R.set(cod,r)}const x=r.p[p]||(r.p[p]={});
+    if(m==='entrada'){if(!x.e)x.e=ts}else if(m==='salida'){if(!x.s)x.s=ts}else if(m==='anula_entrada')delete x.e;else if(m==='anula_salida')delete x.s};
+  for(const r of S.log)apply(r[0],r[1],r[2],r[3],r[5]);
+  const cut=Date.now()-15*60000;sent=sent.filter(i=>i.at>cut&&!seen.has(i.id));
+  for(const i of [...sent,...Q])apply(i.ts,i.cod,i.p,i.m,i.id);S.regs=R}
+function pr(r,pid){return (r&&r.p&&r.p[pid])||{}}
+function attX(x){return S.cfg.req==='ambas'?!!(x.e&&x.s):S.cfg.req==='salida'?!!x.s:!!(x.e||x.s)}
+function att(r,pid){return attX(pr(r,pid))}
+function total(cod){const r=S.regs.get(cod);return S.cfg.ponencias.reduce((k,p)=>k+(att(r,p.id)?1:0),0)}
+function people(){return [...S.asis.values()].sort((a,b)=>String(a.n).localeCompare(String(b.n),'es'))}
+function enqueue(cod,pid,m){const it={id:uid(),ts:new Date().toISOString(),cod,p:pid,m,disp:CONN.disp};Q.push(it);ls.set('queue',Q);derive();flushQ();return it}
+
+/* ---------- routing ---------- */
+const VIEWS=['conectar','escanear','resultados','inscritos','ajustes'];
+function route(){let h=location.hash.slice(1),v=h.split('?')[0];
+  if(v==='conectar'){const u=new URLSearchParams(h.split('?')[1]||'').get('url');if(u)$('#cUrl').value=u}
+  if(!CONN)v='conectar';else if(!VIEWS.includes(v)||v==='conectar')v='escanear';
+  if(!isAdmin()&&(v==='resultados'||v==='inscritos'))v='escanear';
+  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);$$('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  if(S.view==='escanear'&&v!=='escanear')stopCam();S.view=v;render();
+  if(v==='escanear'){need('jsqr').catch(()=>{});focusScan()}}
+addEventListener('hashchange',route);
+
+/* ---------- render ---------- */
+let rT;function render(){cancelAnimationFrame(rT);rT=requestAnimationFrame(doRender)}
+function rSync(){const el=$('#sync'),t=el.querySelector('span');
+  if(!CONN){el.className='sync wait';t.textContent='Sin conectar';return}
+  if(S.online===false){el.className='sync off';t.textContent=`Sin conexión${Q.length?` · ${Q.length} por enviar`:''}`;return}
+  if(Q.length){el.className='sync wait';t.textContent=`Enviando ${Q.length}…`;return}
+  el.className='sync';t.textContent=S.lastSync?`Sincronizado ${hm(new Date(S.lastSync).toISOString())}`:'Conectando…'}
+function doRender(){const c=S.cfg;$('#evName').textContent=c.nombre;document.title='Asistencia · '+c.nombre;
+  $('#evSub').textContent=`${S.asis.size} inscritos · constancia con ${c.minimo} de ${c.ponencias.length} ponencias`;
+  $$('.adm').forEach(a=>a.hidden=!isAdmin());$$('.con').forEach(a=>a.hidden=!CONN);rSync();
+  if(S.view==='escanear')rScan();else if(S.view==='resultados')rRes();else if(S.view==='inscritos')rIns();else if(S.view==='ajustes')rAj()}
+
+function rScan(){const P=S.cfg.ponencias;if(!P.some(p=>p.id===cur.p))cur.p=P[0].id;
+  $('#talks').innerHTML=P.map((p,i)=>`<button type="button" data-p="${esc(p.id)}" class="${p.id===cur.p?'on':''}" aria-pressed="${p.id===cur.p}"><b>P${i+1} · ${esc(p.d)}</b><small>${esc(p.t)}</small></button>`).join('');
+  $$('#mode button').forEach(b=>{const on=b.dataset.m===cur.m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  let e=0,s=0,full=0;for(const a of S.asis.values()){const x=pr(S.regs.get(a.cod),cur.p);if(x.e)e++;if(x.s)s++;if(attX(x))full++}
+  $('#tally').innerHTML=`<div><b>${e}</b><span>Entradas ${esc(pName(cur.p))}</span></div><div><b>${s}</b><span>Salidas</span></div><div><b>${full}</b><span>Cuentan para constancia</span></div>`;
+  $('#recent').innerHTML=recent.length?recent.slice(0,12).map(x=>`<li><time>${esc(hm(x.ts))}</time><span class="tag ${x.m==='e'?'e':'s'}">${x.m==='e'?'Entrada':'Salida'} ${esc(x.pn)}</span><span>${esc(x.n)}</span><span class="st" style="color:var(${x.st==='ok'?'--ok':x.st==='wa'?'--wa':'--bad'})">${x.st==='ok'?'Registrado':x.st==='wa'?'Repetido':'Error'}</span></li>`).join(''):'<li style="color:var(--mut)">Aún no hay registros en este dispositivo.</li>';
+  if(S.loaded&&$('#stub').dataset.st==null)setStub('idle','Listo para escanear',S.asis.size?'Elige ponencia y momento':'Todavía no hay inscritos',S.asis.size?'Activa la cámara, usa el lector o escribe un apellido.':(isAdmin()?'Importa la lista en Inscritos y QR.':'Pide al organizador que importe la lista.'));
+  showPending()}
+function setStub(st,k,n,d){const el=$('#stub');el.className='stub'+(st==='idle'?'':' '+st);el.dataset.st=st;el.innerHTML='<div class="k"></div><div class="n"></div><div class="d"></div>';
+  el.children[0].textContent=k;el.children[1].textContent=n;el.children[2].textContent=d;void el.offsetWidth;el.classList.add('pop');
+  const cam=$('#cam');cam.classList.remove('ok','wa','bad');if(st!=='idle'){cam.classList.add(st);clearTimeout(setStub.t);setStub.t=setTimeout(()=>cam.classList.remove('ok','wa','bad'),1600)}}
+function showPending(){const p=$('#pending');p.hidden=!Q.length;p.textContent=Q.length?`${Q.length} registro(s) guardados en este dispositivo, pendientes de enviar. Se envían solos en cuanto haya conexión; no cierres sesión ni borres los datos del navegador.`:''}
+
+$('#talks').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;cur.p=b.dataset.p;ls.set('cur.p',cur.p);rScan();focusScan()});
+$('#mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;cur.m=b.dataset.m;ls.set('cur.m',cur.m);rScan();focusScan()});
+const kf=$('#keepFocus');kf.checked=ls.get('keepFocus',!!(window.matchMedia&&matchMedia('(pointer:fine)').matches));kf.addEventListener('change',()=>{ls.set('keepFocus',kf.checked);focusScan()});
+function focusScan(){if(kf.checked&&S.view==='escanear')setTimeout(()=>$('#scanIn').focus(),30)}
+document.addEventListener('click',e=>{if(S.view==='escanear'&&kf.checked&&!e.target.closest('input,select,button,label,a,.ovl'))focusScan()});
+
+$('#scanForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#scanIn').value;$('#scanIn').value='';handle(v)});
+function handle(raw){const t=String(raw||'').trim();$('#matches').innerHTML='';if(!t)return;
+  if(!S.loaded){setStub('bad','Aún no hay datos',' ','Este dispositivo necesita conectarse a internet una vez para descargar la lista.');return}
+  const code=t.toUpperCase().replace(/[^A-Z0-9]/g,'');const a=S.asis.get(code)||(code.length>6&&S.asis.get(code.slice(-6)));
+  if(a)return register(a.cod);
+  const q=fold(t);const hits=q.length<2?[]:people().filter(x=>fold(x.n).includes(q)||fold(x.c).includes(q)).slice(0,8);
+  if(!hits.length){beep(-1);setStub('bad','Código no encontrado',t,'Revisa el código o busca por apellido.');return focusScan()}
+  setStub('idle','Elige a la persona',`${hits.length} coincidencia${hits.length>1?'s':''}`,'Toca el nombre correcto para registrarlo.');
+  $('#matches').innerHTML=hits.map(x=>`<button type="button" data-cod="${esc(x.cod)}">${esc(x.n)}<small>${esc(x.c||x.cod)}</small></button>`).join('')}
+$('#matches').addEventListener('click',e=>{const b=e.target.closest('[data-cod]');if(!b)return;$('#matches').innerHTML='';register(b.dataset.cod)});
+
+function register(cod){const a=S.asis.get(cod);if(!a)return;const pid=cur.p,m=cur.m,pn=pName(pid),mw=m==='e'?'Entrada':'Salida',N=S.cfg.ponencias.length;
+  const x=pr(S.regs.get(cod),pid);
+  if(x[m]){beep(0);setStub('wa',`${mw} ya registrada · ${pn}`,a.n,`Se registró a las ${hm(x[m])}; lleva ${total(cod)} de ${N} ponencias.`);log(a,pid,m,'wa');return focusScan()}
+  const it=enqueue(cod,pid,m==='e'?'entrada':'salida');const tot=total(cod);
+  const note=m==='s'&&!x.e&&S.cfg.req==='ambas'?'Ojo: no tiene entrada registrada en esta ponencia, así que todavía no cuenta. ':'';
+  beep(note?0:1);setStub(note?'wa':'ok',`${mw} registrada · ${pn} · ${hm(it.ts)}`,a.n,`${note}Lleva ${tot} de ${N} ponencias${tot>=S.cfg.minimo?' · ya cumple para constancia':''}.`);
+  log(a,pid,m,'ok',it.ts);focusScan()}
+function log(a,pid,m,st,ts){recent.unshift({n:a.n,pn:pName(pid),m,st,ts:ts||new Date().toISOString()});recent.length=Math.min(recent.length,40);ls.set('recent',recent);rScan()}
+
+let ac;function beep(ok){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok===1?880:ok===0?520:220;
+  g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+(ok===1?.15:.35));o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(ok===1?60:[80,60,80])}catch(e){}}
+
+/* ---------- camera ---------- */
+let stream=null,camTimer=null,detector=null;const lastSeen=new Map();
+const video=$('#video'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+async function startCam(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no permite usar la cámara. Usa Chrome o Safari actualizados.');return}
+  try{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=stream;video.hidden=false;$('#cam .frame').hidden=false;$('#camOn').hidden=true;$('#camOff').hidden=false;await video.play();
+    if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}}
+    if(!detector)await need('jsqr');tickCam()}
+  catch(e){stopCam();toast(e&&e.name==='NotAllowedError'?'Permiso de cámara denegado. Actívalo en los ajustes del navegador para este sitio.':'No se pudo abrir la cámara.')}}
+function stopCam(){clearTimeout(camTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.hidden=true;$('#cam .frame').hidden=true;$('#camOn').hidden=false;$('#camOff').hidden=true}
+async function tickCam(){if(!stream)return;let txt=null;
+  try{if(video.readyState>=2){if(detector){const r=await detector.detect(video);if(r&&r[0])txt=r[0].rawValue}
+    else{const w=video.videoWidth,h=video.videoHeight,k=Math.min(1,720/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);cx.drawImage(video,0,0,cv.width,cv.height);
+      const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r&&r.data)txt=r.data}}}catch(e){}
+  if(txt){const k=txt+'|'+cur.p+'|'+cur.m,now=Date.now();if(!lastSeen.has(k)||now-lastSeen.get(k)>4000){lastSeen.set(k,now);$('#matches').innerHTML='';handle(txt)}}
+  camTimer=setTimeout(tickCam,txt?700:140)}
+$('#camOn').addEventListener('click',startCam);$('#camOff').addEventListener('click',stopCam);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopCam()});
+
+/* ---------- results ---------- */
+function rRes(){const P=S.cfg.ponencias,all=people(),n=all.length,tots=all.map(a=>total(a.cod)),ok=tots.filter(t=>t>=S.cfg.minimo).length,near=tots.filter(t=>t===S.cfg.minimo-1).length;
+  $('#kpis').innerHTML=`<div><b>${ok}</b><span>cumplen (${n?Math.round(ok*100/n):0}% de ${n} inscritos)</span></div><div><b>${near}</b><span>a una ponencia de cumplir</span></div><div><b>${n-ok}</b><span>no cumplen por ahora</span></div>`;
+  const dist=Array(P.length+1).fill(0);tots.forEach(t=>dist[t]++);const mx=Math.max(1,...dist);
+  $('#dist').innerHTML=dist.map((v,i)=>`<div class="bar ${i>=S.cfg.minimo?'hit':''}"><div class="t"><span>${i} ponencia${i===1?'':'s'}${i>=S.cfg.minimo?' · constancia':''}</span><span>${v}</span></div><div class="tr"><i style="width:${v*100/mx}%"></i></div></div>`).join('');
+  $('#perTalk').innerHTML=P.map((p,i)=>{let e=0,s=0,f=0;for(const a of all){const x=pr(S.regs.get(a.cod),p.id);if(x.e)e++;if(x.s)s++;if(attX(x))f++}
+    return `<div class="bar"><div class="t"><span>P${i+1} · ${esc(p.t)}</span><span>${f} de ${n} · E ${e} · S ${s}</span></div><div class="tr"><i style="width:${n?f*100/n:0}%"></i></div></div>`}).join('');
+  const q=fold($('#rq').value),fl=$('#rf').value;
+  const rows=all.map((a,i)=>({a,t:tots[i]})).filter(({a,t})=>(!q||fold(a.n+' '+a.c+' '+a.cod).includes(q))&&(fl==='all'||(fl==='ok')===(t>=S.cfg.minimo)));const shown=rows.slice(0,400);
+  $('#rtable').innerHTML=`<thead><tr><th>Nombre</th>${P.map((p,i)=>`<th class="c" title="${esc(p.t)}">P${i+1}</th>`).join('')}<th class="num">Total</th><th>Constancia</th></tr></thead><tbody>${
+    shown.map(({a,t})=>{const r=S.regs.get(a.cod);return `<tr><td>${esc(a.n)}</td>${P.map(p=>{const x=pr(r,p.id),y=attX(x),h=!y&&(x.e||x.s);
+      const sym=y?'●':h?(x.e?'E':'S'):'·',cls=y?'y':h?'h':'n',tt=`Entrada ${hm(x.e)||'—'} · Salida ${hm(x.s)||'—'}`;
+      return `<td class="c"><button class="cell ${cls}" data-fix="${esc(a.cod)}|${esc(p.id)}" title="${esc(tt)}" aria-label="${esc(pName(p.id)+': '+tt)}">${sym}</button></td>`}).join('')}
+      <td class="num">${t}</td><td>${t>=S.cfg.minimo?'<span class="yes">Sí</span>':'<span class="no">No</span>'}</td></tr>`}).join('')||`<tr><td colspan="${P.length+3}" style="color:var(--mut)">Sin resultados.</td></tr>`}</tbody>`;
+  $('#legend').textContent=`● cuenta · E solo entrada · S solo salida · · sin registro. Toca una celda para corregir.${rows.length>400?` Mostrando 400 de ${rows.length}; usa la búsqueda.`:''}`}
+$('#rq').addEventListener('input',render);$('#rf').addEventListener('change',render);
+function resultRows(onlyOk){const P=S.cfg.ponencias;const head=['Nombre','Correo','Dato extra','Código',...P.map((p,i)=>`P${i+1} ${p.t}`),'Ponencias acreditadas','Constancia'];
+  const body=people().map(a=>{const r=S.regs.get(a.cod),t=total(a.cod);return {t,row:[a.n,a.c||'',a.x||'',a.cod,...P.map(p=>{const x=pr(r,p.id);return attX(x)?'Sí':(x.e||x.s)?'Incompleta':'No'}),t,t>=S.cfg.minimo?'Sí':'No']}}).filter(o=>!onlyOk||o.t>=S.cfg.minimo).map(o=>o.row);
+  return [head,...body]}
+async function xlsx(name,aoa,sheet){await need('xlsx');const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((_,i)=>({wch:i===0?36:16}));XLSX.utils.book_append_sheet(wb,ws,sheet);
+  download(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name)}
+$('#xCumplen').addEventListener('click',()=>xlsx(`constancias_${slug(S.cfg.nombre)}.xlsx`,resultRows(true),'Cumplen').catch(e=>toast(e.message)));
+$('#xTodos').addEventListener('click',()=>xlsx(`asistencia_${slug(S.cfg.nombre)}.xlsx`,resultRows(false),'Asistencia').catch(e=>toast(e.message)));
+$('#rtable').addEventListener('click',e=>{const b=e.target.closest('[data-fix]');if(b&&isAdmin())fixDialog(...b.dataset.fix.split('|'))});
+function fixDialog(cod,pid){const a=S.asis.get(cod);if(!a)return;const x=pr(S.regs.get(cod),pid);const o=document.createElement('div');o.className='ovl';
+  o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><h2></h2><p class="pp"></p><p>Entrada: <b>${esc(dhm(x.e))}</b><br>Salida: <b>${esc(dhm(x.s))}</b></p>
+  <div class="actions">${x.e?'<button class="btn" data-k="anula_entrada">Quitar entrada</button>':'<button class="btn" data-k="entrada">Marcar entrada</button>'}${x.s?'<button class="btn" data-k="anula_salida">Quitar salida</button>':'<button class="btn" data-k="salida">Marcar salida</button>'}<button class="btn primary" data-k="x">Cerrar</button></div></div>`;
+  o.querySelector('h2').textContent=a.n;o.querySelector('.pp').textContent=pName(pid)+' · '+pTitle(pid);document.body.appendChild(o);o.querySelector('[data-k=x]').focus();
+  o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()});
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(e.target===o||(b&&b.dataset.k==='x'))return o.remove();if(!b)return;enqueue(cod,pid,b.dataset.k);o.remove();toast('Corrección guardada.');render()})}
+
+/* ---------- inscritos ---------- */
+function rIns(){const q=fold($('#iq').value),all=people(),rows=all.filter(a=>!q||fold(a.n+' '+a.c+' '+a.cod+' '+a.x).includes(q)),sh=rows.slice(0,300);
+  $('#itable').innerHTML=all.length?`<thead><tr><th>Nombre</th><th>Correo</th><th>Código</th><th></th></tr></thead><tbody>${sh.map(a=>`<tr><td>${esc(a.n)}${a.x?`<br><small style="color:var(--mut)">${esc(a.x)}</small>`:''}</td><td>${esc(a.c||'—')}</td><td class="code">${esc(a.cod)}</td><td class="num"><button class="btn danger" style="min-height:36px;padding:4px 10px" data-del="${esc(a.cod)}">Quitar</button></td></tr>`).join('')}</tbody>`:'';
+  $('#icount').textContent=all.length?`${rows.length} de ${all.length} inscritos${rows.length>300?' · mostrando 300; usa la búsqueda':''}.`:'Todavía no hay inscritos. Importa tu Excel arriba.';
+  $('#dPdf').disabled=$('#dZip').disabled=$('#dCodes').disabled=!all.length}
+$('#iq').addEventListener('input',render);
+$('#itable').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const a=S.asis.get(b.dataset.del);if(!a)return;
+  if(!await ask('¿Quitar a esta persona?',`${a.n} dejará de aparecer en la lista y en los resultados.`,'Quitar'))return;
+  try{await api('eliminar',{codigo:a.cod});await refresh();toast('Eliminado.')}catch(err){toast(err.message)}});
+let XL=null;
+$('#xlsIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#mapBox').innerHTML='<p class="prog">Leyendo archivo…</p>';
+  try{await need('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});XL={wb,sheet:wb.SheetNames[0]};mapUI()}catch(err){$('#mapBox').innerHTML='';toast('No se pudo leer el archivo: '+(err.message||''))}});
+function sheetRows(){const ws=XL.wb.Sheets[XL.sheet];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,blankrows:false}).map(r=>r.map(c=>String(c??'').trim()));
+  let h=0;while(h<rows.length-1&&rows[h].filter(Boolean).length<2)h++;return {head:rows[h]||[],data:rows.slice(h+1).filter(r=>r.some(Boolean))}}
+function mapUI(){const {head,data}=sheetRows();const H=head.map((h,i)=>h||('Columna '+(i+1)));
+  const isName=h=>/nombre|apellido|paterno|materno|name/i.test(h)&&!/correo|mail|usuario/i.test(h);
+  let ni=H.map((h,i)=>isName(h)?i:-1).filter(i=>i>=0);if(!ni.length)ni=[0];
+  const mail=H.findIndex(h=>/correo|e-?mail/i.test(h)),extra=H.findIndex(h=>/matr|boleta|instituc|escuela|carrera|folio/i.test(h));
+  const opt=sel=>`<option value="-1">Ninguna</option>`+H.map((h,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(h)}</option>`).join('');
+  $('#mapBox').innerHTML=`<div class="map">${XL.wb.SheetNames.length>1?`<label class="lbl">Hoja<select id="mSheet">${XL.wb.SheetNames.map(n=>`<option ${n===XL.sheet?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+   <div><div class="lbl">Columnas que forman el nombre (en este orden)</div><div class="cols" id="mName">${H.map((h,i)=>`<label><input type="checkbox" value="${i}" ${ni.includes(i)?'checked':''}>${esc(h)}</label>`).join('')}</div></div>
+   <div class="form"><label>Correo<select id="mMail">${opt(mail)}</select></label><label>Dato extra<select id="mExtra">${opt(extra)}</select></label></div>
+   <div class="lbl" id="mPrev"></div><div class="actions"><button class="btn primary" id="mGo" type="button"></button><button class="btn" id="mCancel" type="button">Cancelar</button></div><div class="prog" id="mProg"></div></div>`;
+  const prev=()=>{const L=build(data);$('#mPrev').textContent=`${data.length} filas en «${XL.sheet}». Ejemplos: ${L.list.slice(0,3).map(p=>p.n).join(' · ')||'—'}`;
+    $('#mGo').textContent=L.list.length?`Importar ${L.list.length} persona${L.list.length>1?'s':''}`:'Nada nuevo que importar';$('#mGo').disabled=!L.list.length;
+    $('#mProg').textContent=L.skip?`${L.skip} ya estaban inscritos o repetidos y se omitirán.`:''};
+  $('#mapBox').onchange=e=>{if(e.target.id==='mSheet'){XL.sheet=e.target.value;return mapUI()}prev()};
+  $('#mCancel').onclick=()=>{$('#mapBox').innerHTML='';XL=null};
+  $('#mGo').onclick=()=>doImport(build(data).list);prev()}
+function build(data){const ni=$$('#mName input:checked').map(i=>+i.value),mi=+$('#mMail').value,xi=+$('#mExtra').value;
+  const seen=new Set();for(const a of S.asis.values())seen.add(a.c?'c:'+String(a.c).toLowerCase():'n:'+fold(a.n));
+  const list=[];let skip=0;for(const r of data){const n=ni.map(i=>r[i]||'').join(' ').replace(/\s+/g,' ').trim();if(!n)continue;
+    const c=mi>=0?String(r[mi]||'').toLowerCase().trim():'';const k=c?'c:'+c:'n:'+fold(n);if(seen.has(k)){skip++;continue}seen.add(k);list.push({n,c,x:xi>=0?r[xi]||'':''})}
+  return {list,skip}}
+async function doImport(list){$('#mGo').disabled=true;let done=0,add=0;
+  try{for(let i=0;i<list.length;i+=250){const j=await api('importar',{filas:list.slice(i,i+250)},60000);add+=j.agregados;done=Math.min(list.length,i+250);$('#mProg').textContent=`Importando ${done} de ${list.length}…`}
+    $('#mapBox').innerHTML='';XL=null;await refresh();toast(`Se importaron ${add} personas.`)}
+  catch(err){$('#mGo').disabled=false;$('#mProg').textContent=`Se detuvo en ${done} de ${list.length}: ${err.message} Puedes reintentar; no se duplicarán.`;refresh()}}
+$('#addForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('#aN').value.replace(/\s+/g,' ').trim(),c=$('#aC').value.toLowerCase().trim(),x=$('#aX').value.trim();if(!n)return;
+  try{const j=await api('importar',{filas:[{n,c,x}]});if(!j.agregados)return toast('Esa persona ya está inscrita.');$('#addForm').reset();await refresh();toast(`Agregada con código ${j.codigos[0]}.`)}catch(err){toast(err.message)}});
+
+function qrCanvas(text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=4,cell=Math.max(1,Math.floor(px/(n+2*m))),sz=cell*(n+2*m);
+  const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+m)*cell,(r+m)*cell,cell,cell);return c}
+const prog=t=>$('#qrProg').textContent=t,tick=()=>new Promise(r=>setTimeout(r,0));
+$('#dPdf').addEventListener('click',async()=>{try{prog('Preparando gafetes…');await Promise.all([need('qr'),need('pdf')]);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'letter'});
+  const all=people(),W=215.9,H=279.4,mx=10,my=12,gx=6,gy=6,cw=(W-2*mx-gx)/2,ch=(H-2*my-3*gy)/4;
+  for(let i=0;i<all.length;i++){const a=all[i],k=i%8;if(i&&!k)doc.addPage();const x=mx+(k%2)*(cw+gx),y=my+Math.floor(k/2)*(ch+gy);
+    doc.setDrawColor(180);doc.setLineDashPattern([1.5,1.5],0);doc.roundedRect(x,y,cw,ch,3,3);doc.setLineDashPattern([],0);
+    doc.setFillColor(122,31,75);doc.rect(x+0.3,y+0.3,cw-0.6,9,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(doc.splitTextToSize(S.cfg.nombre,cw-8)[0],x+4,y+6.2);
+    const qs=ch-16;doc.addImage(qrCanvas(a.cod,330).toDataURL('image/png'),'PNG',x+cw-qs-3,y+12,qs,qs);
+    doc.setTextColor(20);doc.setFontSize(13);const lines=doc.splitTextToSize(a.n,cw-qs-10).slice(0,4);doc.text(lines,x+4,y+18);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90);if(a.x)doc.text(doc.splitTextToSize(String(a.x),cw-qs-10).slice(0,2),x+4,y+19+lines.length*5.4);
+    doc.setFont('courier','bold');doc.setFontSize(14);doc.setTextColor(20);doc.text(a.cod,x+4,y+ch-5);
+    if(i%40===39){prog(`Gafetes ${i+1} de ${all.length}…`);await tick()}}
+  prog('');download(doc.output('blob'),`gafetes_${slug(S.cfg.nombre)}.pdf`)}catch(e){prog('');toast(e.message||'No se pudo generar el PDF.')}});
+$('#dZip').addEventListener('click',async()=>{try{prog('Preparando imágenes…');await Promise.all([need('qr'),need('zip')]);const zip=new JSZip(),all=people();
+  for(let i=0;i<all.length;i++){const a=all[i],q=qrCanvas(a.cod,560),c=document.createElement('canvas');c.width=q.width;c.height=q.height+150;const g=c.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(q,0,0);g.fillStyle='#111';g.textAlign='center';g.font='bold 30px Inter, Arial, sans-serif';
+    let nm=a.n;while(g.measureText(nm).width>c.width-40&&nm.length>4)nm=nm.slice(0,-2);if(nm!==a.n)nm+='…';g.fillText(nm,c.width/2,q.height+40);
+    g.font='bold 44px Courier New, monospace';g.fillText(a.cod,c.width/2,q.height+100);g.font='20px Inter, Arial, sans-serif';g.fillStyle='#555';g.fillText(S.cfg.nombre.slice(0,48),c.width/2,q.height+134);
+    zip.file(`${a.cod}_${slug(a.n)}.png`,await new Promise(r=>c.toBlob(r,'image/png')));if(i%25===24)prog(`Imágenes ${i+1} de ${all.length}…`)}
+  prog('Comprimiendo…');const out=await zip.generateAsync({type:'blob'});prog('');download(out,`qr_${slug(S.cfg.nombre)}.zip`)}catch(e){prog('');toast(e.message||'No se pudo generar el ZIP.')}});
+$('#dCodes').addEventListener('click',()=>xlsx(`inscritos_codigos_${slug(S.cfg.nombre)}.xlsx`,[['Nombre','Correo','Dato extra','Código','Archivo PNG'],...people().map(a=>[a.n,a.c||'',a.x||'',a.cod,`${a.cod}_${slug(a.n)}.png`])],'Inscritos').catch(e=>toast(e.message)));
+
+/* ---------- ajustes ---------- */
+let cfgDirty=false,draft=null;
+const staffLink=()=>CONN?`${location.origin}${location.pathname}#conectar?url=${encodeURIComponent(CONN.url)}`:'';
+function rAj(){$('#devInfo').textContent=CONN?`«${CONN.disp}» conectado como ${isAdmin()?'administración':'staff'}. ${Q.length?Q.length+' registros por enviar.':'Sin registros pendientes.'}`:'';
+  $('#adminCfg').hidden=!isAdmin();if(!isAdmin())return;
+  $('#linkTxt').textContent=staffLink();need('qr').then(()=>{const q=qrCanvas(staffLink(),340),c=$('#linkQr');c.getContext('2d').drawImage(q,0,0,340,340)}).catch(()=>{});
+  if(!cfgDirty){draft=JSON.parse(JSON.stringify(S.cfg));fillCfg()}}
+function fillCfg(){$('#cN').value=draft.nombre;$('#cReq').value=draft.req;
+  $('#cMin').innerHTML=draft.ponencias.map((_,i)=>`<option value="${i+1}" ${i+1===draft.minimo?'selected':''}>${i+1} de ${draft.ponencias.length}</option>`).join('');
+  $('#pList').innerHTML=draft.ponencias.map((p,i)=>`<div class="prow" data-i="${i}"><b>P${i+1}</b><input data-f="t" aria-label="Título P${i+1}" value="${esc(p.t)}" placeholder="Título"><input class="pd" data-f="d" aria-label="Día u horario P${i+1}" value="${esc(p.d)}" placeholder="Día / hora"><button type="button" class="x" data-rm="${i}" aria-label="Quitar P${i+1}" ${draft.ponencias.length<2?'disabled':''}>×</button></div>`).join('')}
+$('#cfgForm').addEventListener('input',e=>{cfgDirty=true;const row=e.target.closest('.prow');if(row)draft.ponencias[+row.dataset.i][e.target.dataset.f]=e.target.value;else if(e.target.id==='cN')draft.nombre=e.target.value});
+$('#cfgForm').addEventListener('change',e=>{cfgDirty=true;if(e.target.id==='cMin')draft.minimo=+e.target.value;if(e.target.id==='cReq')draft.req=e.target.value});
+$('#pAdd').addEventListener('click',()=>{cfgDirty=true;const mx=Math.max(0,...draft.ponencias.map(p=>+p.id.slice(1)));draft.ponencias.push({id:'p'+(mx+1),t:'',d:''});fillCfg()});
+$('#pList').addEventListener('click',async e=>{const b=e.target.closest('[data-rm]');if(!b)return;if(!await ask('¿Quitar esta ponencia?','Sus registros dejarán de contar para la constancia.','Quitar'))return;
+  cfgDirty=true;draft.ponencias.splice(+b.dataset.rm,1);draft.minimo=Math.min(draft.minimo,draft.ponencias.length);fillCfg()});
+$('#cfgForm').addEventListener('submit',async e=>{e.preventDefault();const c=normCfg({...draft,ponencias:draft.ponencias.map((p,i)=>({...p,t:p.t.trim()||`Ponencia ${i+1}`}))});
+  try{await api('config',{cfg:c});cfgDirty=false;S.cfg=c;persist();toast('Ajustes guardados.');render()}catch(err){toast(err.message)}});
+$('#linkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(staffLink());toast('Enlace copiado.')}catch(e){toast('No se pudo copiar; selecciona el texto.')}});
+$('#reSync').addEventListener('click',async()=>{await flushQ();await refresh();toast(S.online?'Sincronizado.':'Sin conexión por ahora.')});
+$('#discon').addEventListener('click',async()=>{if(!await ask('¿Desconectar este dispositivo?',Q.length?`Hay ${Q.length} registros sin enviar y se perderán.`:'Tendrás que volver a escribir el PIN.','Desconectar'))return;
+  stopCam();CONN=null;ls.set('conn',null);Q=[];ls.set('queue',Q);ls.set('cache',null);location.hash='conectar';location.reload()});
+$('#wipeRegs').addEventListener('click',async()=>{if(!await ask('¿Borrar toda la asistencia?','Se vacían los registros de entrada y salida de todas las ponencias. Los inscritos y sus QR se conservan.','Borrar registros','BORRAR'))return;
+  try{await api('borrarRegistros');Q=[];ls.set('queue',Q);sent=[];await refresh();toast('Registros borrados. Si otros dispositivos tenían pendientes, se enviarán al reconectar.')}catch(err){toast(err.message)}});
+$('#wipeAll').addEventListener('click',async()=>{if(!await ask('¿Borrar inscritos y registros?','Se elimina toda la lista y su asistencia. Los QR ya entregados dejarán de funcionar.','Borrar todo','BORRAR'))return;
+  try{await api('borrarTodo');Q=[];ls.set('queue',Q);sent=[];await refresh();toast('Todo borrado.')}catch(err){toast(err.message)}});
+
+/* ---------- connect ---------- */
+$('#cDisp').value=ls.get('disp','');
+$('#conForm').addEventListener('submit',async e=>{e.preventDefault();const conn={url:$('#cUrl').value.trim(),pin:$('#cPin').value,disp:$('#cDisp').value.trim()};
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(conn.url)){$('#conMsg').textContent='La URL debe empezar con https://script.google.com/ y terminar en /exec.';return}
+  $('#conMsg').textContent='Conectando…';
+  try{const j=await api('estado',{insVer:-1,regEpoch:-1,desde:0},25000,conn);CONN=conn;ls.set('conn',conn);ls.set('disp',conn.disp);
+    S.insVer=0;S.regEpoch=0;S.desde=0;S.log=[];$('#conMsg').textContent='';await refresh();toast(`Conectado como ${j.rol==='admin'?'administración':'staff'}.`);location.hash='escanear';route()}
+  catch(err){$('#conMsg').textContent=err.srv?err.message:'No se pudo conectar. Revisa la URL y tu internet.'}});
+
+/* ---------- start ---------- */
+derive();route();if(CONN){refresh();flushQ()}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
