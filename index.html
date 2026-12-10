@@ -498,23 +498,38 @@ $('#itable').addEventListener('click',async e=>{const b=e.target.closest('[data-
   if(!await ask('¿Quitar a esta persona?',`${a.n} dejará de aparecer en la lista y en los resultados.`,'Quitar'))return;
   try{await api('eliminar',{codigo:a.cod});await refresh();toast('Eliminado.')}catch(err){toast(err.message)}});
 let XL=null;
+const colL=i=>(i>=26?String.fromCharCode(64+Math.floor(i/26)):'')+String.fromCharCode(65+i%26);
+const KEYS=/nombre|apellido|paterno|materno|name|correo|e-?mail|participante|asistente|alumno|inscrit|estudiante|ponente/i;
+function readSheet(n){const ws=XL.wb.Sheets[n];if(!ws)return [];return XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,blankrows:false}).map(r=>r.map(c=>String(c??'').replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean))}
+function guessHdr(rows){let best=-1,bs=0;for(let i=0;i<Math.min(rows.length,10);i++){const s=rows[i].filter(c=>c&&c.length<40&&KEYS.test(c)&&!c.includes('@')).length;if(s>bs){bs=s;best=i}}return best}
+function pickSheet(n){XL.sheet=n;XL.rows=readSheet(n);XL.hdr=guessHdr(XL.rows)}
 $('#xlsIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#mapBox').innerHTML='<p class="prog">Leyendo archivo…</p>';
-  try{await need('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});XL={wb,sheet:wb.SheetNames[0]};mapUI()}catch(err){$('#mapBox').innerHTML='';toast('No se pudo leer el archivo: '+(err.message||''))}});
-function sheetRows(){const ws=XL.wb.Sheets[XL.sheet];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,blankrows:false}).map(r=>r.map(c=>String(c??'').trim()));
-  let h=0;while(h<rows.length-1&&rows[h].filter(Boolean).length<2)h++;return {head:rows[h]||[],data:rows.slice(h+1).filter(r=>r.some(Boolean))}}
-function mapUI(){const {head,data}=sheetRows();const H=head.map((h,i)=>h||('Columna '+(i+1)));
-  const isName=h=>/nombre|apellido|paterno|materno|name/i.test(h)&&!/correo|mail|usuario/i.test(h);
-  let ni=H.map((h,i)=>isName(h)?i:-1).filter(i=>i>=0);if(!ni.length)ni=[0];
-  const mail=H.findIndex(h=>/correo|e-?mail/i.test(h)),extra=H.findIndex(h=>/matr|boleta|instituc|escuela|carrera|folio/i.test(h));
-  const opt=sel=>`<option value="-1">Ninguna</option>`+H.map((h,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(h)}</option>`).join('');
-  $('#mapBox').innerHTML=`<div class="map">${XL.wb.SheetNames.length>1?`<label class="lbl">Hoja<select id="mSheet">${XL.wb.SheetNames.map(n=>`<option ${n===XL.sheet?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
-   <div><div class="lbl">Columnas que forman el nombre (en este orden)</div><div class="cols" id="mName">${H.map((h,i)=>`<label><input type="checkbox" value="${i}" ${ni.includes(i)?'checked':''}>${esc(h)}</label>`).join('')}</div></div>
+  try{await need('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});XL={wb};
+    pickSheet(wb.SheetNames.find(n=>readSheet(n).length)||wb.SheetNames[0]);mapUI()}
+  catch(err){$('#mapBox').innerHTML='';toast('No se pudo leer el archivo: '+(err.message||''))}});
+function mapUI(){const rows=XL.rows,hdr=XL.hdr,data=rows.slice(hdr+1),W=Math.max(1,...rows.map(r=>r.length));
+  const H=Array.from({length:W},(_,i)=>(hdr>=0&&rows[hdr][i])||'Columna '+colL(i));
+  const share=(i,test)=>{const v=data.map(r=>r[i]||'').filter(Boolean);return v.length?v.filter(test).length/v.length:0};
+  let mail=H.findIndex((h,i)=>hdr>=0&&rows[hdr][i]&&/correo|e-?mail/i.test(h));if(mail<0)mail=H.findIndex((_,i)=>share(i,v=>/\S+@\S+\.\S+/.test(v))>.5);
+  let ni=H.map((h,i)=>i!==mail&&hdr>=0&&rows[hdr][i]&&/nombre|apellido|paterno|materno|name|participante|asistente|alumno|estudiante/i.test(h)&&!/correo|mail|usuario|instituc|escuela|carrera/i.test(h)?i:-1).filter(i=>i>=0);
+  if(!ni.length){const t=H.findIndex((_,i)=>i!==mail&&share(i,v=>/[a-záéíóúñ]{2,}/i.test(v)&&!v.includes('@'))>.6);ni=[t<0?0:t]}
+  const extra=H.findIndex((h,i)=>hdr>=0&&rows[hdr][i]&&/matr|boleta|instituc|escuela|carrera|folio|procedencia/i.test(h));
+  const opt=sel=>'<option value="-1">Ninguna</option>'+H.map((h,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(h)}</option>`).join('');
+  const hdrOpts=`<option value="-1" ${hdr<0?'selected':''}>Ninguna: todas las filas son personas</option>`+rows.slice(0,10).map((r,i)=>`<option value="${i}" ${i===hdr?'selected':''}>«${esc(r.filter(Boolean).slice(0,3).join(' · ').slice(0,60))}»</option>`).join('');
+  const pv=data.slice(0,4);
+  $('#mapBox').innerHTML=rows.length?`<div class="map">
+   <div class="form">${XL.wb.SheetNames.length>1?`<label>Hoja<select id="mSheet">${XL.wb.SheetNames.map(n=>`<option ${n===XL.sheet?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+     <label>Fila con los títulos de las columnas<select id="mHdr">${hdrOpts}</select></label></div>
+   <div class="scroll"><table style="font-size:14px"><thead><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${pv.map(r=>`<tr>${H.map((_,i)=>`<td>${esc(r[i]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <div><div class="lbl">Columnas que forman el nombre (se unen en este orden)</div><div class="cols" id="mName">${H.map((h,i)=>`<label><input type="checkbox" value="${i}" ${ni.includes(i)?'checked':''}>${esc(h)}</label>`).join('')}</div></div>
    <div class="form"><label>Correo<select id="mMail">${opt(mail)}</select></label><label>Dato extra<select id="mExtra">${opt(extra)}</select></label></div>
-   <div class="lbl" id="mPrev"></div><div class="actions"><button class="btn primary" id="mGo" type="button"></button><button class="btn" id="mCancel" type="button">Cancelar</button></div><div class="prog" id="mProg"></div></div>`;
-  const prev=()=>{const L=build(data);$('#mPrev').textContent=`${data.length} filas en «${XL.sheet}». Ejemplos: ${L.list.slice(0,3).map(p=>p.n).join(' · ')||'—'}`;
+   <div class="lbl" id="mPrev"></div><div class="actions"><button class="btn primary" id="mGo" type="button"></button><button class="btn" id="mCancel" type="button">Cancelar</button></div><div class="prog" id="mProg"></div></div>`
+   :`<p class="prog">La hoja «${esc(XL.sheet)}» está vacía.</p>${XL.wb.SheetNames.length>1?`<label class="lbl">Hoja<select id="mSheet">${XL.wb.SheetNames.map(n=>`<option ${n===XL.sheet?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}`;
+  $('#mapBox').onchange=e=>{if(e.target.id==='mSheet'){pickSheet(e.target.value);return mapUI()}if(e.target.id==='mHdr'){XL.hdr=+e.target.value;return mapUI()}prev()};
+  if(!rows.length)return;
+  const prev=()=>{const L=build(data);$('#mPrev').textContent=`${data.length} filas de datos en «${XL.sheet}». Así quedarán los nombres: ${L.list.slice(0,3).map(p=>p.n).join(' · ')||'—'}`;
     $('#mGo').textContent=L.list.length?`Importar ${L.list.length} persona${L.list.length>1?'s':''}`:'Nada nuevo que importar';$('#mGo').disabled=!L.list.length;
     $('#mProg').textContent=L.skip?`${L.skip} ya estaban inscritos o repetidos y se omitirán.`:''};
-  $('#mapBox').onchange=e=>{if(e.target.id==='mSheet'){XL.sheet=e.target.value;return mapUI()}prev()};
   $('#mCancel').onclick=()=>{$('#mapBox').innerHTML='';XL=null};
   $('#mGo').onclick=()=>doImport(build(data).list);prev()}
 function build(data){const ni=$$('#mName input:checked').map(i=>+i.value),mi=+$('#mMail').value,xi=+$('#mExtra').value;
