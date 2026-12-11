@@ -140,6 +140,11 @@ td.c,th.c{text-align:center}td.num,th.num{text-align:right;font-variant-numeric:
 .dlg{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:440px;width:100%;box-shadow:0 20px 60px rgb(0 0 0/.3)}
 .dlg h2{font-size:22px;margin-bottom:8px}.dlg p{margin:6px 0 12px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;z-index:10;max-width:90vw}
+.gbox{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start;margin-top:12px}
+.gfig{margin:0}.gfig canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 2px 10px rgb(0 0 0/.12)}
+.gfig figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+.gadj{margin-top:12px}.gadj summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:700px){.gbox{grid-template-columns:minmax(0,1fr)}.gfig{max-width:300px}}
 @media(max-width:860px){.scan{grid-template-columns:minmax(0,1fr);gap:14px}}
 @media(max-width:600px){.tabs a{padding:10px 12px;font-size:15px}.stub{padding:18px}.tally b{font-size:24px}.prow{grid-template-columns:32px minmax(0,1fr) 46px}.prow .pd{grid-column:2}table{font-size:14px}.link{grid-template-columns:1fr}.cam .frame{inset:14% 14%}}
 </style>
@@ -235,10 +240,45 @@ td.c,th.c{text-align:center}td.num,th.num{text-align:right;font-variant-numeric:
     </form>
   </div>
   <div class="card">
-    <h2>Códigos QR para los asistentes</h2>
-    <p>Gafetes en PDF para imprimir y recortar (8 por hoja carta), o una imagen PNG por persona para enviar por correo. La lista en Excel incluye el código y el nombre del PNG de cada quien, útil para combinar correspondencia.</p>
+    <h2>Gafetes</h2>
+    <p>Imprime el nombre y el QR de cada persona sobre los gafetes que ya tienen el diseño, uno por hoja del tamaño del gafete. El QR va en la zona blanca del diseño, porque la impresora no puede imprimir blanco sobre la franja azul.</p>
+    <div class="gbox">
+      <figure class="gfig"><canvas id="gPrev" width="470" height="605" aria-label="Vista previa del gafete"></canvas><figcaption id="gCap">Vista previa con el primer inscrito. El diseño de fondo es solo referencia.</figcaption></figure>
+      <div>
+        <div class="form">
+          <label>Ancho del gafete (mm)<input id="gW" type="number" step="0.5" min="40" max="200"></label>
+          <label>Alto del gafete (mm)<input id="gH" type="number" step="0.5" min="40" max="260"></label>
+        </div>
+        <label class="lbl" style="display:grid;gap:4px;margin-top:10px">Cómo imprimir<select id="gModo">
+          <option value="una">Uno por hoja, del tamaño del gafete (gafetes ya impresos)</option>
+          <option value="carta">Varios por hoja carta, con marcas de corte</option></select></label>
+        <label class="check"><input type="checkbox" id="gFondoOn"> Imprimir también el diseño de fondo (solo para cartulina en blanco o para la prueba de alineación)</label>
+        <details class="gadj"><summary>Ajustar posiciones (mm desde la esquina superior izquierda)</summary>
+          <div class="form" style="margin-top:10px">
+            <label>Centro del nombre, desde arriba<input id="gNY" type="number" step="0.5"></label>
+            <label>Tamaño de letra del nombre (pt)<input id="gNT" type="number" step="0.5" min="6" max="40"></label>
+            <label>Ancho máximo del nombre<input id="gNA" type="number" step="1" min="20"></label>
+            <label>Tamaño del dato extra (pt)<input id="gXT" type="number" step="0.5" min="5" max="24"></label>
+            <label>Parte de arriba del QR<input id="gQY" type="number" step="0.5"></label>
+            <label>Tamaño del QR<input id="gQL" type="number" step="0.5" min="10" max="60"></label>
+            <label>Mover todo a la derecha (− izquierda)<input id="gDX" type="number" step="0.5"></label>
+            <label>Mover todo hacia abajo (− arriba)<input id="gDY" type="number" step="0.5"></label>
+          </div>
+          <div class="actions"><button class="btn" id="gDef" type="button">Valores originales</button>
+            <label class="btn"><input type="file" id="gFondo" accept="image/png,image/jpeg" hidden>Cambiar diseño de fondo</label><button class="btn" id="gReset" type="button">Diseño original</button></div>
+        </details>
+        <div class="actions">
+          <button class="btn" id="dTest" type="button">PDF de prueba (1 gafete)</button>
+          <button class="btn primary" id="dPdf" type="button">Todos los gafetes (PDF)</button>
+        </div>
+        <div class="prog" id="gProg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>QR para enviar por correo</h2>
+    <p>Una imagen PNG por persona con su QR, nombre y código. La lista en Excel incluye el código y el nombre del PNG de cada quien, útil para combinar correspondencia.</p>
     <div class="actions">
-      <button class="btn primary" id="dPdf" type="button">Gafetes (PDF)</button>
       <button class="btn" id="dZip" type="button">QR individuales (ZIP de PNG)</button>
       <button class="btn" id="dCodes" type="button">Lista con códigos (Excel)</button>
     </div>
@@ -253,7 +293,7 @@ td.c,th.c{text-align:center}td.num,th.num{text-align:right;font-variant-numeric:
 <section id="v-ajustes" class="view" hidden>
   <div class="card">
     <h2>Este dispositivo</h2>
-    <p id="devInfo"></p>
+    <p id="devInfo"></p><p style="font-size:13px">Versión de la app: 2026-12-10b (gafetes individuales 94 × 121 mm)</p>
     <div class="actions"><button class="btn" id="reSync" type="button">Sincronizar ahora</button><button class="btn danger" id="discon" type="button">Desconectar</button></div>
   </div>
   <div id="adminCfg">
@@ -492,7 +532,7 @@ function fixDialog(cod,pid){const a=S.asis.get(cod);if(!a)return;const x=pr(S.re
 function rIns(){const q=fold($('#iq').value),all=people(),rows=all.filter(a=>!q||fold(a.n+' '+a.c+' '+a.cod+' '+a.x).includes(q)),sh=rows.slice(0,300);
   $('#itable').innerHTML=all.length?`<thead><tr><th>Nombre</th><th>Correo</th><th>Código</th><th></th></tr></thead><tbody>${sh.map(a=>`<tr><td>${esc(a.n)}${a.x?`<br><small style="color:var(--mut)">${esc(a.x)}</small>`:''}</td><td>${esc(a.c||'—')}</td><td class="code">${esc(a.cod)}</td><td class="num"><button class="btn danger" style="min-height:36px;padding:4px 10px" data-del="${esc(a.cod)}">Quitar</button></td></tr>`).join('')}</tbody>`:'';
   $('#icount').textContent=all.length?`${rows.length} de ${all.length} inscritos${rows.length>300?' · mostrando 300; usa la búsqueda':''}.`:'Todavía no hay inscritos. Importa tu Excel arriba.';
-  $('#dPdf').disabled=$('#dZip').disabled=$('#dCodes').disabled=!all.length}
+  $('#dPdf').disabled=$('#dZip').disabled=$('#dCodes').disabled=!all.length;drawPrev()}
 $('#iq').addEventListener('input',render);
 $('#itable').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const a=S.asis.get(b.dataset.del);if(!a)return;
   if(!await ask('¿Quitar a esta persona?',`${a.n} dejará de aparecer en la lista y en los resultados.`,'Quitar'))return;
@@ -548,17 +588,88 @@ function qrCanvas(text,px){const q=qrcode(0,'M');q.addData(text);q.make();const 
   const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+m)*cell,(r+m)*cell,cell,cell);return c}
 const prog=t=>$('#qrProg').textContent=t,tick=()=>new Promise(r=>setTimeout(r,0));
-$('#dPdf').addEventListener('click',async()=>{try{prog('Preparando gafetes…');await Promise.all([need('qr'),need('pdf')]);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'letter'});
-  const all=people(),W=215.9,H=279.4,mx=10,my=12,gx=6,gy=6,cw=(W-2*mx-gx)/2,ch=(H-2*my-3*gy)/4;
-  for(let i=0;i<all.length;i++){const a=all[i],k=i%8;if(i&&!k)doc.addPage();const x=mx+(k%2)*(cw+gx),y=my+Math.floor(k/2)*(ch+gy);
-    doc.setDrawColor(180);doc.setLineDashPattern([1.5,1.5],0);doc.roundedRect(x,y,cw,ch,3,3);doc.setLineDashPattern([],0);
-    doc.setFillColor(122,31,75);doc.rect(x+0.3,y+0.3,cw-0.6,9,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(doc.splitTextToSize(S.cfg.nombre,cw-8)[0],x+4,y+6.2);
-    const qs=ch-16;doc.addImage(qrCanvas(a.cod,330).toDataURL('image/png'),'PNG',x+cw-qs-3,y+12,qs,qs);
-    doc.setTextColor(20);doc.setFontSize(13);const lines=doc.splitTextToSize(a.n,cw-qs-10).slice(0,4);doc.text(lines,x+4,y+18);
-    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90);if(a.x)doc.text(doc.splitTextToSize(String(a.x),cw-qs-10).slice(0,2),x+4,y+19+lines.length*5.4);
-    doc.setFont('courier','bold');doc.setFontSize(14);doc.setTextColor(20);doc.text(a.cod,x+4,y+ch-5);
-    if(i%40===39){prog(`Gafetes ${i+1} de ${all.length}…`);await tick()}}
-  prog('');download(doc.output('blob'),`gafetes_${slug(S.cfg.nombre)}.pdf`)}catch(e){prog('');toast(e.message||'No se pudo generar el PDF.')}});
+/* ---------- gafetes ----------
+   Medidas en mm desde la esquina superior izquierda del gafete. Los valores originales están pensados para el
+   diseño del simposio (gafete de 94 × 121 mm con el diseño a lo ancho y centrado en vertical). */
+const GDEF={w:94,h:121,modo:'una',fondo:false,ny:49,nt:16,na:74,xt:9,qy:61,ql:17,dx:0,dy:0};
+const NAVY=[13,79,158],TEAL=[12,153,180];
+let GC={...GDEF,...(ls.get('gafete.cfg',null)||{})};
+/*BADGE-START*/
+function badgeLayout(o,measure,name,extra){ // measure(texto,pt,negrita) -> ancho en mm. Devuelve líneas y posiciones en mm relativas al gafete
+  const mm=25.4/72,wrap=(t,pt,bold)=>{const out=[];let cur='';for(const w of String(t).split(/\s+/).filter(Boolean)){const tr=cur?cur+' '+w:w;if(!cur||measure(tr,pt,bold)<=o.na)cur=tr;else{out.push(cur);cur=w}}if(cur)out.push(cur);return out};
+  const topMin=o.ny-o.nt*1.12*mm,limit=o.qy-2.6;let res=null;
+  outer:for(const maxEx of [2,1])for(let s=1;s>=.6;s-=.05){
+    let size=o.nt*s,lines;for(;;){lines=wrap(name,size,true);if((lines.length<=2&&lines.every(l=>measure(l,size,true)<=o.na))||size<=o.nt*s*.6)break;size*=.93}
+    lines=lines.slice(0,2);const xs=o.xt*s;let ex=extra?wrap(extra,xs,false):[];
+    if(ex.length>maxEx){ex=ex.slice(0,maxEx);let t=ex[maxEx-1];while(t.length>1&&measure(t+'…',xs,false)>o.na)t=t.slice(0,-1);ex[maxEx-1]=t.trim()+'…'}
+    const lh=size*1.12*mm,nameH=lh*lines.length,xlh=xs*1.12*mm,total=nameH+(ex.length?1.4+xlh*ex.length:0);
+    const top=Math.min(o.ny-nameH/2,limit-total);
+    res={size,xs,lines:lines.map((l,j)=>({t:l,y:top+lh*(j+.78)})),extra:ex.map((t,j)=>({t,y:top+nameH+1.4+xlh*(j+.78)}))};
+    if(top>=topMin-.01)break outer;
+    if(maxEx===2&&s<.86)break}
+  const cpt=Math.max(7,Math.min(11,o.ql*.45));res.qr={x:o.w/2-o.ql/2,y:o.qy,side:o.ql};res.code={pt:cpt,y:o.qy+o.ql+cpt*mm*1.05};
+  return res}
+function drawBadgePDF(doc,qrcode,a,x,y,o){
+  if(o.fondo&&o.bg){const bh=o.w*o.bg.ratio;doc.addImage(o.bg.data,o.bg.fmt,x,y+(o.h-bh)/2,o.w,bh,'fondo','FAST')}
+  x+=o.dx;y+=o.dy;const cx=x+o.w/2;
+  const measure=(t,pt,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(pt);return doc.getTextWidth(t)};
+  const L=badgeLayout(o,measure,a.n,a.x);
+  doc.setFont('helvetica','bold');doc.setFontSize(L.size);doc.setTextColor(...NAVY);L.lines.forEach(l=>doc.text(l.t,cx,y+l.y,{align:'center'}));
+  if(L.extra.length){doc.setFont('helvetica','normal');doc.setFontSize(L.xs);doc.setTextColor(...TEAL);L.extra.forEach(l=>doc.text(l.t,cx,y+l.y,{align:'center'}))}
+  const q=qrcode(0,'M');q.addData(a.cod);q.make();const n=q.getModuleCount(),mod=L.qr.side/n,qx=x+L.qr.x,qy=y+L.qr.y;doc.setFillColor(0,0,0);
+  for(let r=0;r<n;r++){let c=0;while(c<n){if(q.isDark(r,c)){let e=c;while(e<n&&q.isDark(r,e))e++;doc.rect(qx+c*mod,qy+r*mod,(e-c)*mod+.01,mod+.01,'F');c=e}else c++}}
+  doc.setFont('courier','bold');doc.setFontSize(L.code.pt);doc.setTextColor(20,20,20);doc.text(a.cod,cx,y+L.code.y,{align:'center'})}
+function badgesPDF(jsPDF,qrcode,list,o,prog){
+  if(o.modo==='una'){const doc=new jsPDF({unit:'mm',format:[o.w,o.h],orientation:o.h>=o.w?'portrait':'landscape'});
+    list.forEach((a,i)=>{if(i)doc.addPage([o.w,o.h],o.h>=o.w?'portrait':'landscape');drawBadgePDF(doc,qrcode,a,0,0,o);prog&&prog(i+1,list.length)});return {doc,per:1}}
+  const doc=new jsPDF({unit:'mm',format:'letter'}),PW=215.9,PH=279.4,gap=4,mrg=4,w=o.w,h=o.h;
+  const cols=Math.max(1,Math.floor((PW-2*mrg+gap)/(w+gap))),rows=Math.max(1,Math.floor((PH-2*mrg+gap)/(h+gap))),per=cols*rows;
+  const x0=(PW-(cols*w+(cols-1)*gap))/2,y0=(PH-(rows*h+(rows-1)*gap))/2;
+  const marks=(x,y)=>{doc.setDrawColor(150);doc.setLineWidth(.15);const L=2.5,d=1;
+    [[x,y,-1,-1],[x+w,y,1,-1],[x,y+h,-1,1],[x+w,y+h,1,1]].forEach(([cx,cy,sx,sy])=>{doc.line(cx+sx*d,cy,cx+sx*(d+L),cy);doc.line(cx,cy+sy*d,cx,cy+sy*(d+L))})};
+  list.forEach((a,i)=>{const k=i%per;if(i&&!k)doc.addPage();const x=x0+(k%cols)*(w+gap),y=y0+Math.floor(k/cols)*(h+gap);drawBadgePDF(doc,qrcode,a,x,y,o);marks(x,y);prog&&prog(i+1,list.length)});
+  return {doc,per}}
+/*BADGE-END*/
+let fondo=null;
+async function loadFondo(){if(fondo)return fondo;const s=ls.get('gafete.fondo',null);if(s){fondo=s;return fondo}
+  const r=await fetch('gafete-fondo.jpg');if(!r.ok)throw new Error('No se encontró gafete-fondo.jpg en el sitio.');const b=await r.blob();
+  const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)});
+  const ratio=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalHeight/im.naturalWidth);im.onerror=()=>res(936/792);im.src=data});
+  fondo={data,fmt:'JPEG',ratio};return fondo}
+const GF={gW:'w',gH:'h',gNY:'ny',gNT:'nt',gNA:'na',gXT:'xt',gQY:'qy',gQL:'ql',gDX:'dx',gDY:'dy'};
+function fillG(){for(const [id,k] of Object.entries(GF))$('#'+id).value=GC[k];$('#gModo').value=GC.modo;$('#gFondoOn').checked=!!GC.fondo;drawPrev()}
+function saveG(){ls.set('gafete.cfg',GC);drawPrev()}
+$('.gbox').addEventListener('input',e=>{const k=GF[e.target.id];if(k){const v=parseFloat(e.target.value);if(!isNaN(v)){GC[k]=v;saveG()}}});
+$('#gModo').addEventListener('change',e=>{GC.modo=e.target.value;saveG()});
+$('#gFondoOn').addEventListener('change',e=>{GC.fondo=e.target.checked;saveG()});
+$('#gDef').addEventListener('click',()=>{GC={...GDEF};saveG();fillG();toast('Posiciones originales restablecidas.')});
+$('#gFondo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f)});
+  const ratio=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalHeight/im.naturalWidth);im.onerror=()=>res(0);im.src=data});
+  if(!ratio)return toast('Esa imagen no se pudo leer. Usa PNG o JPG.');fondo={data,fmt:/png/i.test(f.type)?'PNG':'JPEG',ratio};ls.set('gafete.fondo',fondo);prevImg=null;drawPrev();toast('Diseño de fondo cambiado en este dispositivo.')});
+$('#gReset').addEventListener('click',()=>{ls.set('gafete.fondo',null);fondo=null;prevImg=null;drawPrev();toast('Se usará el diseño del simposio.')});
+let prevImg=null;
+async function drawPrev(){const c=$('#gPrev');if(!c||S.view!=='inscritos')return;const o=GC,k=c.width/o.w;c.height=Math.round(o.h*k);const g=c.getContext('2d');if(!g)return;
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  try{if(!prevImg){const f=await loadFondo();prevImg=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=f.data})}
+    const bh=o.w*prevImg.naturalHeight/prevImg.naturalWidth;g.globalAlpha=o.fondo?1:.55;g.drawImage(prevImg,0,(o.h-bh)/2*k,o.w*k,bh*k);g.globalAlpha=1}catch(e){}
+  const a=people()[0]||{n:'María José García López',x:'CICATA-IPN',cod:'K7F29Q'};const px=pt=>pt*25.4/72*k;
+  const measure=(t,pt,bold)=>{g.font=`${bold?'bold ':''}${px(pt)}px Helvetica, Arial, sans-serif`;return g.measureText(t).width/k};
+  const L=badgeLayout(o,measure,a.n,a.x);g.save();g.translate(o.dx*k,o.dy*k);g.textAlign='center';const cx=o.w/2*k;
+  g.font=`bold ${px(L.size)}px Helvetica, Arial, sans-serif`;g.fillStyle='rgb(13,79,158)';L.lines.forEach(l=>g.fillText(l.t,cx,l.y*k));
+  g.font=`${px(L.xs)}px Helvetica, Arial, sans-serif`;g.fillStyle='rgb(12,153,180)';L.extra.forEach(l=>g.fillText(l.t,cx,l.y*k));
+  try{await need('qr');const q=qrcode(0,'M');q.addData(a.cod);q.make();const n=q.getModuleCount(),m=L.qr.side/n*k;g.fillStyle='#000';
+    for(let r=0;r<n;r++)for(let cc=0;cc<n;cc++)if(q.isDark(r,cc))g.fillRect(L.qr.x*k+cc*m,L.qr.y*k+r*m,m+.5,m+.5)}catch(e){}
+  g.font=`bold ${px(L.code.pt)}px "Courier New", monospace`;g.fillStyle='#141414';g.fillText(a.cod,cx,L.code.y*k);g.restore();
+  g.strokeStyle='rgba(0,0,0,.25)';g.setLineDash([4,4]);g.strokeRect(.5,.5,c.width-1,c.height-1)}
+async function genBadges(list,name){const p=t=>$('#gProg').textContent=t;try{p('Preparando gafetes…');await Promise.all([need('qr'),need('pdf')]);
+  const o={...GC,bg:GC.fondo?await loadFondo():null};
+  const {doc,per}=badgesPDF(window.jspdf.jsPDF,qrcode,list,o,(d,n)=>{if(d%25===0)p(`Gafetes ${d} de ${n}…`)});
+  p(`${list.length} gafete${list.length>1?'s':''}${o.modo==='una'?`, uno por hoja de ${o.w} × ${o.h} mm`:`, ${per} por hoja carta`}. Imprime al 100 % (tamaño real), sin "ajustar a la página".`);
+  download(doc.output('blob'),name)}catch(e){p('');toast(e.message||'No se pudo generar el PDF.')}}
+$('#dTest').addEventListener('click',()=>genBadges([people()[0]||{n:'María José García López',x:'CICATA-IPN',cod:'K7F29Q'}],'gafete_prueba.pdf'));
+$('#dPdf').addEventListener('click',()=>genBadges(people(),`gafetes_${slug(S.cfg.nombre)}.pdf`));
+fillG();
 $('#dZip').addEventListener('click',async()=>{try{prog('Preparando imágenes…');await Promise.all([need('qr'),need('zip')]);const zip=new JSZip(),all=people();
   for(let i=0;i<all.length;i++){const a=all[i],q=qrCanvas(a.cod,560),c=document.createElement('canvas');c.width=q.width;c.height=q.height+150;const g=c.getContext('2d');
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(q,0,0);g.fillStyle='#111';g.textAlign='center';g.font='bold 30px Inter, Arial, sans-serif';

@@ -1,7 +1,7 @@
 // Guarda la app en el dispositivo para que abra aunque no haya internet.
 // Al publicar una versión nueva de index.html, cambia el número de VERSION.
-const VERSION = 'asistencia-v2';
-const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const VERSION = 'asistencia-v4';
+const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './gafete-fondo.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASE)));
